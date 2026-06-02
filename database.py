@@ -7,6 +7,7 @@ path = filePath("fieldman.db")
 class DataBase(QObject):
     updateMap = pyqtSignal()
     closeAdd = pyqtSignal()
+    closeJob = pyqtSignal()
     def __init__(self):
         super().__init__()
 
@@ -49,13 +50,13 @@ class DataBase(QObject):
         conn.commit()
         conn.close()
 
-    def checkFarmExist():
+    def checkFarmExist(self):
         conn = sql.connect(path)
         cursor = conn.cursor()
 
-        cursor.execute("SELECT 1 FROM farm WHERE id=?;", (1,))
+        cursor.execute("SELECT farmname FROM farm WHERE id=? AND farmname IS NOT NULL AND farmname != '';", (1,))
 
-        exists = cursor.fetchone() is not None
+        exists = cursor.fetchone()
 
         conn.close()
 
@@ -65,7 +66,7 @@ class DataBase(QObject):
         else:
             return False
 
-    def addFarm(name): 
+    def addFarm(self, name): 
         conn = sql.connect(path)
         cursor = conn.cursor()
 
@@ -186,6 +187,8 @@ class DataBase(QObject):
         
         conn.commit()
         conn.close()
+
+        self.closeJob.emit()
 
     def fetchJobs(self, fieldname):
         conn = sql.connect(path)

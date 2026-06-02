@@ -41,7 +41,7 @@ class FieldsWidget(QWidget):
         self.field_list_layout = QVBoxLayout(self.field_list)
         self.field_list_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignCenter)
 
-        self.field_scroll.setFixedHeight(widgetHeight(0.62))
+        self.field_scroll.setFixedHeight(widgetHeight(0.5))
         self.field_scroll.setFixedWidth(widgetWidth(0.52))
         self.field_scroll.setWidget(self.field_list)
         self.field_scroll.setWidgetResizable(True)
@@ -258,21 +258,22 @@ class viewFieldDetails(QMainWindow):
         self.job_list_header_layout.addWidget(job_person)
 
         self.job_list_content = QWidget()
-        self.job_list_content_layout = QHBoxLayout()
+        self.job_list_content_layout = QVBoxLayout()
 
-        jobs = db.fetchJobs(fieldname)
+        # self.jobs = db.fetchJobs(fieldname)
 
-        print(jobs)
+        # print(self.jobs)
 
-        if jobs:
-            for job in jobs:
-                self.job_list_content_layout.addWidget(QLabel(job[2]))
-                self.job_list_content_layout.addWidget(QLabel(job[3]))
-                self.job_list_content_layout.addWidget(QLabel(job[4]))
-                self.job_list_content_layout.addWidget(QLabel(job[5]))
-                self.job_list_content_layout.addWidget(QLabel(job[6]))
+        # if self.jobs:
+        #     for job in self.jobs:
+        #         self.job_list_content_layout.addWidget(QLabel(job[2]))
+        #         self.job_list_content_layout.addWidget(QLabel(job[3]))
+        #         self.job_list_content_layout.addWidget(QLabel(job[4]))
+        #         self.job_list_content_layout.addWidget(QLabel(job[5]))
+        #         self.job_list_content_layout.addWidget(QLabel(job[6]))
+
+        self.updateList(fieldname)
                 
-
         self.job_list_content.setLayout(self.job_list_content_layout)
 
 
@@ -287,10 +288,49 @@ class viewFieldDetails(QMainWindow):
 
         window.setLayout(self.window_layout)
 
+        
+        db.closeJob.connect(lambda: self.updateList(fieldname))
+
     def addJob(self, fieldname):
         self.addWind = AddJobWindow(fieldname)
 
         self.addWind.show()
+
+    def clearLayout(self):
+        while self.job_list_content_layout.count():
+            item = self.job_list_content_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+
+    def updateList(self, name):
+        self.clearLayout()
+
+        self.jobs = db.fetchJobs(name)
+        if self.jobs:
+            for job in self.jobs:
+                self.job_list_content_layout.addWidget(JobCard(job[2], job[3], job[4], job[5], job[6]))
+
+class JobCard(QGroupBox):
+    def __init__(self, date, job, crop, status, person):
+        super().__init__()
+        self.cardLayout = QHBoxLayout()
+
+        self.date = QLabel(date)
+        self.job = QLabel(job)
+        self.crop = QLabel(crop)
+        self.status = QLabel(status)
+        self.person = QLabel(person)
+
+        self.cardLayout.addWidget(self.date)
+        self.cardLayout.addWidget(self.job)
+        self.cardLayout.addWidget(self.crop)
+        self.cardLayout.addWidget(self.status)
+        self.cardLayout.addWidget(self.person)
+
+        self.setLayout(self.cardLayout)
+
+        
 
 class AddJobWindow(QMainWindow):
     def __init__(self,fieldname):
@@ -329,6 +369,8 @@ class AddJobWindow(QMainWindow):
         self.window_layout.addWidget(self.submit)
 
         window.setLayout(self.window_layout)
+
+        db.closeJob.connect(self.close)
 
     def createJob(self, fieldname, job, crop, work, date, person):
         print(f"CREATE JOB FUNCTION: {fieldname, job, crop, work, date, person}")
